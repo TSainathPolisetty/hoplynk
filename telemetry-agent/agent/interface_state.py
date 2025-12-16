@@ -10,16 +10,16 @@ class InterfaceState:
         self._status = "unknown"
 
     def add_sample(self, sample: dict):
-        "Add a new sample to the rolling window"
+        #Add a new sample to the rolling window
         self._rolling_window.add_sample(sample)
         self._last_sample_time = time.time()
 
     def sample_count(self) -> int:
-        "Returns the number of samples in the rolling window"
+        #Returns the number of samples in the rolling window
         return self._rolling_window.sample_count()
 
     def update(self):
-        "Update score and status."
+        #Update score and status.
         pass
 
     @property
