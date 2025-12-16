@@ -1,4 +1,4 @@
-class InterfaceSTateMachine:
+class InterfaceStateMachine:
     def __init__(self):
         self.current_state = "healthy"
         self.threshold_degraded = 0.6
