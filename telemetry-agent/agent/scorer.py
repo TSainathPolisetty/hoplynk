@@ -23,10 +23,11 @@ class HealthScorer:
             "loss": 0,
             "jitter": 1
         }
+        # Define lower is better
+        self.lower_is_better = {"rtt","loss","jitter"}
 
     def _normalize(self, value: float, metric: str) -> float:
         # Normalize a single metric value to a 0-1 scale.
-
         min_val = self.min_values.get(metric, 0)
         max_val = self.max_values.get(metric, 1)
 
@@ -34,7 +35,13 @@ class HealthScorer:
             return 0.5 #Avoid division by zero
 
         normalized = (value - min_val) / (max_val - min_val)
-        return max(0.0, min(1.0, normalized)) #stay between 0-1
+        clamped = max(0.0, min(1.0, normalized))
+
+        #Invert score for lower is better 
+        if metric in self.lower_is_better:
+            return 1.0 - clamped
+
+        return clamped
 
     def compute_score(self, samples: list[dict]) -> float:
         # Computes an overall health score based on aggregated samples.
@@ -75,8 +82,5 @@ class HealthScorer:
             total_score /= sum_of_weights
 
         return round(total_score, 2)
-
-        
-
 
 
