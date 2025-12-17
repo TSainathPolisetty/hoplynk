@@ -12,16 +12,16 @@ class HealthScorer:
 
         #example vales for normalization (Max/Min)
         self.max_values = {
-            "rtt": 200,
-            "throughput": 1000,
-            "loss": 10,
-            "jitter": 50
+            "rtt": 800,       # 800 ms
+            "throughput": 200, # 200 Mbps
+            "loss": 30,       # 30%
+            "jitter": 200     # 200 ms
         }
         self.min_values = {
-            "rtt": 10,
-            "throughput": 100,
-            "loss": 0,
-            "jitter": 1
+            "rtt": 10,        # 10 ms
+            "throughput": 0,  # 0 Mbps
+            "loss": 0,        # 0%
+            "jitter": 0       # 0 ms
         }
         # Define lower is better
         self.lower_is_better = {"rtt","loss","jitter"}
