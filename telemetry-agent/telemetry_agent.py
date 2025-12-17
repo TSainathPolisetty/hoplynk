@@ -33,7 +33,7 @@ def run_simulation(scenario_func, duration: int, scoring_strategy: str): # Added
                 continue
 
             interface.add_sample(sample)
-            # interface.update(current_time) # This line is commented out for now as per the user's request.
+            interface.update(current_time)
 
             # Status transition logging with reason
             if interface.status != previous_statuses[name]:

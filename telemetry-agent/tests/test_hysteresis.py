@@ -6,10 +6,10 @@ class TestHysteresis(unittest.TestCase):
     def test_alternating_scores_do_not_cause_flapping(self):
         sm = InterfaceStateMachine()
         sm.threshold_degraded = 0.6
-        sm.threshold_critical = 0.3
+        sm.threshold_down = 0.3
         sm.degrade_threshold_ticks = 3
         sm.healthy_threshold_ticks = 3 
-        sm.critical_threshold_ticks = 3
+        sm.down_threshold_ticks = 3
 
         # Start healthy
         self.assertEqual(sm.get_state(), "healthy")
@@ -54,23 +54,23 @@ class TestHysteresis(unittest.TestCase):
                 "Should remain degraded due to hysteresis",
             )
 
-        # Consistently below critical to trigger critical state
-        for _ in range(sm.critical_threshold_ticks):
+        # Consistently below down to trigger down state
+        for _ in range(sm.down_threshold_ticks):
             sm.transition(0.25)
         self.assertEqual(
             sm.get_state(),
-            "critical",
-            "Should transition to critical",
+            "down",
+            "Should transition to down",
         )
 
-        # Fluctuate just above degraded threshold from critical
+        # Fluctuate just above degraded threshold from down
         sm._reset_counters()
         for _ in range(2):
             sm.transition(0.61)  # Score in healthy range
             self.assertEqual(
                 sm.get_state(),
-                "critical",
-                "Should remain critical due to hysteresis during recovery",
+                "down",
+                "Should remain down due to hysteresis during recovery",
             )
 
         # Consistently healthy score to trigger recovery
