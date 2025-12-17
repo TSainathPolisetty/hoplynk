@@ -20,6 +20,18 @@ def _generate_single_sample(timestamp, interface_id, rtt, throughput, loss, jitt
     }
 
 
+def _generate_imperfect_sample(timestamp, interface_id, rtt, throughput, loss, jitter) -> dict:
+    # 5% chance of missing sample
+    if random.random() < 0.05:
+        return None
+
+    # 2% chance of out-of-order sample
+    if random.random() < 0.02:
+        timestamp -= random.uniform(1, 5)
+
+    return _generate_single_sample(timestamp, interface_id, rtt, throughput, loss, jitter)
+
+
 # --- Scenario A: Gradual Degradation + Recovery ---
 def generate_scenario_A(current_time: int, total_duration: int, interface_id: str) -> dict:
     
@@ -68,7 +80,7 @@ def generate_scenario_A(current_time: int, total_duration: int, interface_id: st
         loss = 2.0 + random.uniform(-0.5, 0.5)
         jitter = 40 + random.uniform(-5, 5)
 
-    return _generate_single_sample(
+    return _generate_imperfect_sample(
         time.time(), interface_id, rtt, throughput, loss, jitter
     )
 
@@ -117,7 +129,7 @@ def generate_scenario_B(current_time: int, total_duration: int, interface_id: st
         loss = 3.0 + random.uniform(-0.5, 0.5)
         jitter = 45 + random.uniform(-5, 5)
 
-    return _generate_single_sample(
+    return _generate_imperfect_sample(
         time.time(), interface_id, rtt, throughput, loss, jitter
     )
 
@@ -157,6 +169,6 @@ def generate_scenario_C(current_time: int, total_duration: int, interface_id: st
         loss = 1.0 + random.uniform(-0.2, 0.2)
         jitter = 30 + random.uniform(-3, 3)
 
-    return _generate_single_sample(
+    return _generate_imperfect_sample(
         time.time(), interface_id, rtt, throughput, loss, jitter
     )

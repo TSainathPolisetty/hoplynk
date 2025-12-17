@@ -76,12 +76,31 @@ To prevent flapping under noisy inputs:
 - 5 consecutive good samples are required to recover
 - Recovery is intentionally slower than degradation to favor stability
 
+### State Diagram
+
+*   **healthy -> degraded:** if `score < 0.6` for `3` consecutive ticks.
+*   **degraded -> down:** if `score < 0.3` for `3` consecutive ticks.
+*   **degraded -> healthy:** if `score >= 0.6` for `5` consecutive ticks.
+*   **down -> degraded:** if `score >= 0.3` for `3` consecutive ticks.
+*   **down -> healthy:** if `score >= 0.6` for `5` consecutive ticks.
+
 ### Failure Handling
 
 - Missing samples are safely skipped
 - Extreme values are clamped before scoring
 - Empty rolling windows return a safe score of 0.0
 - State changes only occur after sustained evidence
+
+### Production Considerations
+
+*   **Configuration:** The thresholds, weights, and other parameters should be configurable, possibly via a configuration file or environment variables, instead of being hardcoded.
+*   **Logging:** The agent should use a proper logging framework (like `logging` in Python) to log messages to a file with different log levels (INFO, WARNING, ERROR).
+*   **Concurrency:** In a real-world scenario, the agent would likely be running in a multi-threaded or asynchronous environment to handle multiple interfaces concurrently without blocking.
+*   **Persistence:** The agent's state (like the rolling window data and the current state of each interface) could be persisted to disk periodically. This would allow the agent to resume its operation from where it left off after a restart.
+*   **Error Handling:** More robust error handling should be implemented to handle unexpected errors, like invalid data from the interfaces.
+*   **Watchdogs:** A watchdog timer could be used to monitor the health of the agent itself. If the agent becomes unresponsive, the watchdog could restart it.
+*   **Resource Management:** The agent should be designed to be mindful of resource consumption (CPU, memory), especially on an embedded device.
+*   **IPC/RPC:** Instead of just printing to stdout, the agent should expose its data through a more robust mechanism like an HTTP API, a Unix domain socket, or a message bus (like D-Bus or ZeroMQ) for other services to consume.
 
 ### Tests
 
