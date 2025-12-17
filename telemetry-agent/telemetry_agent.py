@@ -1,68 +1,78 @@
 import time
-import random
 import argparse
 import statistics
+from collections import OrderedDict
+
 from agent.interface_state import InterfaceState
 from agent.simulate import generate_scenario_A, generate_scenario_B, generate_scenario_C
 
 SCENARIO_MAP = {
-    'A' : generate_scenario_A,
-    'B' : generate_scenario_B,
-    'C' : generate_scenario_C
+    'A': generate_scenario_A,
+    'B': generate_scenario_B,
+    'C': generate_scenario_C,
 }
 
+INTERFACES = ["eth0", "wifi0", "lte0", "sat0"]
+
+
 def run_simulation(scenario_func, duration: int):
-    #Run a telemetry simulation 
+    # Run a telemetry simulation for multiple interfaces.
     print(f"Starting Telemetry Agent Simulation (Scenario: {scenario_func.__name__})...")
 
-    interface = InterfaceState(interface_id="eth0")
-    state_changes = 0
-    previous_status = interface.status
+    interfaces = OrderedDict((name, InterfaceState(name)) for name in INTERFACES)
+    previous_statuses = {name: interfaces[name].status for name in INTERFACES}
 
-    current_time = 0
-    while current_time < duration:
-        sample = scenario_func(current_time, duration, interface.interface_id)
-        interface.add_sample(sample)
-        interface.update()
+    for current_time in range(duration):
+        print(f"[{current_time:02d}s]")
 
-        if interface.status != previous_status:
-            state_changes += 1
-            previous_status = interface.status
+        for name, interface in interfaces.items():
+            sample = scenario_func(current_time, duration, name)
 
-        print(
-            f"[{current_time:02d}s] Interface {interface.interface_id}: "
-            f"Score={interface.last_score:.2f}, "
-            f"Status={interface.status}"
-        )
+            if sample is None:
+                continue
+
+            interface.add_sample(sample)
+            interface.update()
+
+            # Status transition logging with reason
+            if interface.status != previous_statuses[name]:
+                print(
+                    f"    [!] Status Change: {name} is now {interface.status} "
+                    f"(Score: {interface.last_score:.2f}). "
+                    f"Reason: {interface.last_transition_reason}"
+                )
+                previous_statuses[name] = interface.status
+
+            print(
+                f"    - {name:<5}: Score={interface.last_score:.2f}, "
+                f"Status={interface.status}"
+            )
 
         time.sleep(1)
-        current_time += 1
 
-    # End-of-run summary
     print("\n--- End-of-Run Summary ---")
-    print(f"Simulation duration: {duration} seconds")
-    print(f"Final Status: {interface.status}")
 
-    if interface.all_scores:
-        avg_score = statistics.mean(interface.all_scores)
-        max_score = max(interface.all_scores)
-        min_score = min(interface.all_scores)
+    avg_scores = {
+        name: statistics.mean(interface.all_scores) if interface.all_scores else 0.0
+        for name, interface in interfaces.items()
+    }
 
-        print(f"Average Health Score: {avg_score:.2f}")
-        print(f"Peak Health Score: {max_score:.2f}")
-        print(f"Lowest Health Score: {min_score:.2f}")
+    ranked_interfaces = sorted(avg_scores.items(), key=lambda item: item[1], reverse=True)
 
-    print(f"Total State Changes: {state_changes}")
-    print("--- End of Summary ---\n")
+    print("Interface Ranking (by Average Score):")
+    for i, (name, avg_score) in enumerate(ranked_interfaces, start=1):
+        print(f"  {i}. {name:<5}: {avg_score:.2f}")
+
+    print("\n--- End of Summary ---\n")
+
 
 def main():
-    # CLI arg parsing
     parser = argparse.ArgumentParser(description="Telemetry Agent Simulator")
-    subparsers = parser.add_subparsers(dest='command', required=True)
+    subparsers = parser.add_subparsers(dest="command", required=True)
 
-    run_parser = subparsers.add_parser('run', help="Run a simulation scenario.")
+    run_parser = subparsers.add_parser("run", help="Run a simulation scenario.")
     run_parser.add_argument(
-        '--scenario',
+        "--scenario",
         choices=SCENARIO_MAP.keys(),
         required=True,
         help="simulation scenario to run (A, B, or C)."
@@ -70,10 +80,10 @@ def main():
 
     args = parser.parse_args()
 
-    if args.command == 'run':
+    if args.command == "run":
         scenario_func = SCENARIO_MAP[args.scenario]
         run_simulation(scenario_func=scenario_func, duration=90)
 
 
 if __name__ == "__main__":
-    main()   
+    main()

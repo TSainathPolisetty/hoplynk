@@ -1,5 +1,5 @@
 import time
-from agent.rolling_window import RollingWindow 
+from agent.rolling_window import RollingWindow
 from agent.state_machine import InterfaceStateMachine
 from agent.scorer import HealthScorer
 
@@ -15,23 +15,25 @@ class InterfaceState:
         self._status = self._state_machine.get_state()
         self._last_score = 0.0
         self.all_scores = []
+        self._last_transition_reason = ""
 
     def add_sample(self, sample: dict):
-        #Add a new sample to the rolling window
         self._rolling_window.add_sample(sample)
         self._last_sample_time = time.time()
 
     def sample_count(self) -> int:
-        #Returns the number of samples in the rolling window
         return self._rolling_window.sample_count()
 
     def update(self):
-        #Update score and status. Computes score from the window's samples and updates the state.
         samples = self._rolling_window.get_samples()
         if samples:
             self._last_score = self._scorer.compute_score(samples)
             self.all_scores.append(self._last_score)
-            self._status = self._state_machine.transition(self._last_score)
+
+            new_status, transition_reason = self._state_machine.transition(self._last_score)
+            if new_status != self._status and transition_reason:
+                self._last_transition_reason = transition_reason
+            self._status = new_status
 
     @property
     def last_score(self) -> float:
@@ -40,3 +42,7 @@ class InterfaceState:
     @property
     def status(self) -> str:
         return self._status
+
+    @property
+    def last_transition_reason(self) -> str:
+        return self._last_transition_reason
