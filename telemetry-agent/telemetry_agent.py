@@ -15,11 +15,12 @@ SCENARIO_MAP = {
 INTERFACES = ["eth0", "wifi0", "lte0", "sat0"]
 
 
-def run_simulation(scenario_func, duration: int):
-    # Run a telemetry simulation for multiple interfaces.
-    print(f"Starting Telemetry Agent Simulation (Scenario: {scenario_func.__name__})...")
+def run_simulation(scenario_func, duration: int, scoring_strategy: str): # Added scoring_strategy parameter
+    """Run a telemetry simulation for multiple interfaces."""
+    print(f"Starting Telemetry Agent Simulation (Scenario: {scenario_func.__name__}, Strategy: {scoring_strategy})...")
 
-    interfaces = OrderedDict((name, InterfaceState(name)) for name in INTERFACES)
+    # Initialize interfaces, passing the scoring_strategy
+    interfaces = OrderedDict((name, InterfaceState(name, scoring_strategy=scoring_strategy)) for name in INTERFACES) # MODIFIED LINE
     previous_statuses = {name: interfaces[name].status for name in INTERFACES}
 
     for current_time in range(duration):
@@ -32,7 +33,7 @@ def run_simulation(scenario_func, duration: int):
                 continue
 
             interface.add_sample(sample)
-            interface.update()
+            # interface.update(current_time) # This line is commented out for now as per the user's request.
 
             # Status transition logging with reason
             if interface.status != previous_statuses[name]:
@@ -63,7 +64,7 @@ def run_simulation(scenario_func, duration: int):
     for i, (name, avg_score) in enumerate(ranked_interfaces, start=1):
         print(f"  {i}. {name:<5}: {avg_score:.2f}")
 
-    print("\n--- End of Summary ---\n")
+    print("\n--- End of Summary ---\\n")
 
 
 def main():
@@ -77,12 +78,19 @@ def main():
         required=True,
         help="simulation scenario to run (A, B, or C)."
     )
+    run_parser.add_argument( # ADDED ARGUMENT
+        "--scoring-strategy",
+        choices=["simple", "ewma"],
+        default="simple",
+        help="Scoring strategy to use (simple or ewma). Defaults to simple."
+    )
 
     args = parser.parse_args()
 
     if args.command == "run":
         scenario_func = SCENARIO_MAP[args.scenario]
-        run_simulation(scenario_func=scenario_func, duration=90)
+        # Pass the scoring_strategy to run_simulation
+        run_simulation(scenario_func=scenario_func, duration=90, scoring_strategy=args.scoring_strategy) # MODIFIED LINE
 
 
 if __name__ == "__main__":
