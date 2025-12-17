@@ -14,6 +14,7 @@ class InterfaceState:
         # Updated by state machine
         self._status = self._state_machine.get_state()
         self._last_score = 0.0
+        self.all_scores = []
 
     def add_sample(self, sample: dict):
         #Add a new sample to the rolling window
@@ -29,6 +30,7 @@ class InterfaceState:
         samples = self._rolling_window.get_samples()
         if samples:
             self._last_score = self._scorer.compute_score(samples)
+            self.all_scores.append(self._last_score)
             self._status = self._state_machine.transition(self._last_score)
 
     @property
